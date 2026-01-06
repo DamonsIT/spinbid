@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        body {
+            background: #000;
+            color: white;
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 10px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 18px;
+        }
+
+        th, td {
+            padding: 10px;
+            border-bottom: 1px solid #333;
+        }
+
+        th {
+            background: #222;
+        }
+
+        tr:nth-child(even) {
+            background: #111;
+        }
+    </style>
+</head>
+
+<body>
+<h2 style="text-align:center;">Team Assignments</h2>
+
+<table>
+    <tr>
+        <th>User</th>
+        <th>Team</th>
+        <th>Assigned</th>
+    </tr>
+
+    {% for a in assignments %}
+    <tr>
+        <td>{{ a.user.username }}</td>
+        <td>{{ a.team }}</td>
+        <td>{{ a.assigned_at|date:"H:i:s" }}</td>
+    </tr>
+    {% endfor %}
+</table>
+
+</body>
+</html>

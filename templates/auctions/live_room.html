@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Live Auction Room</title>
+
+    <!-- Spotlight + Popup CSS -->
+    <link rel="stylesheet" href="/static/css/spotlight.css">
+    <link rel="stylesheet" href="/static/css/popup_animations.css">
+
+    <style>
+        body {
+            background: #111;
+            color: white;
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+        }
+
+        #video-container {
+            position: relative;
+            width: 100%;
+            max-width: 900px;
+            margin: 20px auto;
+        }
+
+        #liveVideo {
+            width: 100%;
+            border-radius: 10px;
+            background: black;
+        }
+
+        /* Wheel overlay */
+        #wheel-overlay {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 200px;
+            height: 200px;
+            display: none;
+            z-index: 10;
+        }
+
+        /* Popup overlay */
+        #popup-overlay {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 20;
+            display: none;
+        }
+
+        #win-popup {
+            padding: 20px;
+            background: #ff0000;
+            color: white;
+            font-size: 24px;
+            border-radius: 10px;
+            text-align: center;
+            display: none;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .confetti {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background: white;
+            opacity: 0;
+        }
+
+        /* Host control panel */
+        #host-controls {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            background: rgba(0,0,0,0.7);
+            padding: 15px;
+            border-radius: 10px;
+            color: white;
+            z-index: 9999;
+            width: 200px;
+        }
+
+        #host-controls button,
+        #host-controls input {
+            width: 100%;
+            margin: 5px 0;
+            padding: 8px;
+            border: none;
+            background: #444;
+            color: white;
+            border-radius: 5px;
+        }
+
+        #host-controls button:hover {
+            background: #666;
+        }
+
+        /* Team board overlay */
+        #team-board-overlay {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            width: 300px;
+            height: 400px;
+            background: rgba(0,0,0,0.6);
+            border-radius: 10px;
+            overflow: hidden;
+            z-index: 40;
+            display: none;
+        }
+
+        /* BREAK COUNTDOWN OVERLAY */
+        #break-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.85);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 99999;
+        }
+
+        #break-box {
+            text-align: center;
+            color: white;
+            font-family: Arial, sans-serif;
+        }
+
+        #break-box h1 {
+            font-size: 48px;
+            margin-bottom: 20px;
+        }
+
+        #break-timer {
+            font-size: 80px;
+            font-weight: bold;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.2); opacity: 0.7; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+    </style>
+</head>
+
+<body>
+
+<!-- SOUND EFFECTS -->
+<audio id="cheer-sound" src="/static/sounds/crowd_cheer.mp3"></audio>
+<audio id="announcer-sound" src="/static/sounds/announcer.mp3"></audio>
+<audio id="spotlight-sound" src="/static/sounds/spotlight_hit.mp3"></audio>
+
+<!-- LIVE AUDIO FROM HOST MIC -->
+<audio id="live-audio" autoplay></audio>
+
+<h1 style="text-align:center; margin-top:10px;">Live Auction Room</h1>
+
+<!-- HOST CONTROL PANEL -->
+{% if request.user.is_staff %}
+<div id="host-controls">
+    <h3>Host Controls</h3>
+
+    <button onclick="showWheel()">Show Wheel</button>
+    <button onclick="hideWheel()">Hide Wheel</button>
+    <button onclick="spinWheel()">Spin Wheel</button>
+
+    <hr>
+
+    <button onclick="toggleTeamBoard()">Toggle Team Board</button>
+
+    <hr>
+
+    <form action="/auctions/assign-team/" method="POST">
+        {% csrf_token %}
+        <input type="text" name="username" placeholder="Username">
+        <input type="text" name="team" id="teamInput" placeholder="Team">
+        <button type="submit">Assign Team</button>
+    </form>
+
+    <hr>
+
+    <button onclick="triggerSpotlight()">Card Hit Spotlight</button>
+
+    <hr>
+
+    <button onclick="startBreak()">Start Break</button>
+    <button onclick="endBreak()">End Break</button>
+
+    <hr>
+
+    <button onclick="toggleChat()">Toggle Chat</button>
+    <button onclick="toggleFullscreen()">Fullscreen</button>
+</div>
+
+<!-- ⭐ HOST‑ONLY MICROPHONE BROADCAST SCRIPT -->
+<script src="/static/js/mic_broadcast.js"></script>
+{% endif %}
+
+<div id="video-container">
+
+    <!-- LIVE CAMERA -->
+    <video id="liveVideo" autoplay playsinline></video>
+
+    <!-- WHEEL OVERLAY -->
+    <div id="wheel-overlay">
+        <iframe src="/auctions/teams/spin/" style="width:200px; height:200px; border:none;"></iframe>
+    </div>
+
+    <!-- POPUP OVERLAY -->
+    <div id="popup-overlay">
+        <div id="win-popup">
+            <div class="confetti"></div>
+            <div class="confetti"></div>
+            <div class="confetti"></div>
+            <div class="confetti"></div>
+            <div class="confetti"></div>
+        </div>
+    </div>
+
+    <!-- TEAM BOARD OVERLAY -->
+    <div id="team-board-overlay">
+        <iframe src="/auctions/team-board/" style="width:100%; height:100%; border:none;"></iframe>
+    </div>
+
+    <!-- CARD HIT SPOTLIGHT -->
+    <div id="spotlight-overlay">
+        <div id="spotlight-box">
+            <div id="spotlight-text">BIG HIT!</div>
+        </div>
+    </div>
+
+    <!-- BREAK COUNTDOWN OVERLAY -->
+    <div id="break-overlay">
+        <div id="break-box">
+            <h1>Break Starting Soon</h1>
+            <div id="break-timer">60</div>
+        </div>
+    </div>
+
+</div>
+
+<!-- CHAT BOX BELOW VIDEO -->
+<div id="chat-box" style="width:100%; max-width:900px; margin:20px auto;">
+    <iframe src="/auctions/chat/" style="width:100%; height:300px; border:none;"></iframe>
+</div>
+
+<!-- CAMERA SCRIPT -->
+<script>
+navigator.mediaDevices.getUserMedia({ video: true, audio: true })
+    .then(stream => {
+        document.getElementById("liveVideo").srcObject = stream;
+    })
+    .catch(err => {
+        console.error("Camera error:", err);
+    });
+</script>
+
+<!-- POPUP LOGIC -->
+<script src="/static/js/popup.js"></script>
+
+<!-- HOST CONTROL FUNCTIONS -->
+<script>
+function showWheel() {
+    document.getElementById("wheel-overlay").style.display = "block";
+}
+
+function hideWheel() {
+    document.getElementById("wheel-overlay").style.display = "none";
+}
+
+function spinWheel() {
+    const iframe = document.querySelector("#wheel-overlay iframe");
+    iframe.contentWindow.location.reload();
+}
+
+function toggleTeamBoard() {
+    const board = document.getElementById("team-board-overlay");
+    board.style.display = (board.style.display === "none") ? "block" : "none";
+}
+
+function toggleChat() {
+    const chat = document.getElementById("chat-box");
+    chat.style.display = (chat.style.display === "none") ? "block" : "none";
+}
+
+function toggleFullscreen() {
+    const elem = document.documentElement;
+    if (!document.fullscreenElement) {
+        elem.requestFullscreen();
+    } else {
+        document.exitFullscreen();
+    }
+}
+
+function triggerSpotlight() {
+    const overlay = document.getElementById("spotlight-overlay");
+    const sound = document.getElementById("spotlight-sound");
+
+    if (sound) {
+        sound.currentTime = 0;
+        sound.volume = 1.0;
+        sound.play();
+    }
+
+    overlay.style.display = "flex";
+
+    setTimeout(() => {
+        overlay.style.display = "none";
+    }, 2500);
+}
+
+/* BREAK COUNTDOWN LOGIC */
+let breakInterval = null;
+
+function startBreak() {
+    const overlay = document.getElementById("break-overlay");
+    const timer = document.getElementById("break-timer");
+
+    overlay.style.display = "flex";
+    let timeLeft = 60;
+    timer.innerText = timeLeft;
+
+    breakInterval = setInterval(() => {
+        timeLeft--;
+        timer.innerText = timeLeft;
+
+        if (timeLeft <= 0) {
+            clearInterval(breakInterval);
+            overlay.style.display = "none";
+        }
+    }, 1000);
+}
+
+function endBreak() {
+    const overlay = document.getElementById("break-overlay");
+    overlay.style.display = "none";
+    clearInterval(breakInterval);
+}
+</script>
+
+<!-- ⭐ VIEWER MIC RECEIVER -->
+<script>
+const audioElement = document.getElementById("live-audio");
+const micSocket = new WebSocket("wss://" + window.location.host + "/ws/mic/");
+
+let pc = new RTCPeerConnection();
+
+pc.ontrack = (event) => {
+    audioElement.srcObject = event.streams[0];
+};
+
+micSocket.onmessage = async (event) => {
+    const data = JSON.parse(event.data);
+
+    if (data.answer) {
+        await pc.setRemoteDescription(data.answer);
+    }
+
+    if (data.candidate) {
+        try {
+            await pc.addIceCandidate(data.candidate);
+        } catch (err) {
+            console.error("ICE error:", err);
+        }
+    }
+
+    if (data.offer) {
+        await pc.setRemoteDescription(data.offer);
+
+        const answer = await pc.createAnswer();
+        await pc.setLocalDescription(answer);
+
+        micSocket.send(JSON.stringify({
+            answer: answer
+        }));
+    }
+};
+</script>
+
+<!-- POPUP AFTER TEAM ASSIGNMENT -->
+{% if request.session.popup_message %}
+<script>
+showWinPopup("#00cc00", "{{ request.session.popup_message }}", "{{ request.session.popup_team }}");
+</script>
+{% endif %}
+
+</body>
+</html>

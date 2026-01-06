@@ -1,0 +1,9 @@
+<h1>Shipping Label</h1>
+
+<div style="border:2px solid black; padding:20px; width:300px; font-size:18px;">
+    <p><strong>To:</strong> {{ winner.user.username }}</p>
+    <p><strong>Item:</strong> {{ winner.item.title }}</p>
+    <p><strong>Order #:</strong> {{ winner.win_order }}</p>
+</div>
+
+<button onclick="window.print()" style="margin-top:20px;">Print Label</button>

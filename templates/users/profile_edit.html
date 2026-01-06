@@ -1,0 +1,18 @@
+<h1>Edit Profile</h1>
+
+<form method="POST">
+    {% csrf_token %}
+    <label>Avatar URL</label>
+    <input type="text" name="avatar_url" value="{{ profile.avatar_url }}">
+
+    <label>Popup Color</label>
+    <input type="text" name="color" value="{{ popup.color }}">
+
+    <label>Popup Message</label>
+    <input type="text" name="message" value="{{ popup.message }}">
+
+    <label>Animation</label>
+    <input type="text" name="animation" value="{{ popup.animation }}">
+
+    <button type="submit">Save</button>
+</form>

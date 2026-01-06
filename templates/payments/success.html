@@ -1,0 +1,46 @@
+<h1>Payment Successful!</h1>
+<p>Your order has been recorded.</p>
+
+<div id="spin-wheel" style="
+    width:200px;
+    height:200px;
+    border-radius:50%;
+    border:10px solid black;
+    margin:20px auto;
+    background:conic-gradient(
+        red 0deg 60deg,
+        yellow 60deg 120deg,
+        green 120deg 180deg,
+        blue 180deg 240deg,
+        purple 240deg 300deg,
+        orange 300deg 360deg
+    );
+"></div>
+
+<div id="win-popup" class="celebration-popup" style="
+    display:none;
+    padding:20px;
+    color:white;
+    font-size:24px;
+    text-align:center;
+    border-radius:10px;
+    margin-top:20px;
+    position:relative;
+    overflow:hidden;
+">
+    <div class="confetti"></div>
+    <div class="confetti"></div>
+    <div class="confetti"></div>
+    <div class="confetti"></div>
+    <div class="confetti"></div>
+</div>
+
+<audio id="cheer-sound" src="/static/sounds/crowd_cheer.mp3"></audio>
+<script src="/static/js/spinwheel.js"></script>
+<script src="/static/js/popup.js"></script>
+
+<script>
+    spinWheel(() => {
+        showWinPopup("{{ popup.color }}", "{{ popup.message }}", "{{ popup.animation }}");
+    });
+</script>

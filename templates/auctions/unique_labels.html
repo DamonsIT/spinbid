@@ -1,0 +1,17 @@
+<h1>One Label Per Winner</h1>
+
+<table border="1" cellpadding="8" cellspacing="0">
+    <tr style="background:#ddd;">
+        <th>User</th>
+        <th>First Win Order</th>
+        <th>Print Label</th>
+    </tr>
+
+    {% for w in winners %}
+    <tr>
+        <td>{{ w.user.username }}</td>
+        <td>{{ w.win_order }}</td>
+        <td><a href="/auctions/label/{{ w.id }}/">Print Label</a></td>
+    </tr>
+    {% endfor %}
+</table>

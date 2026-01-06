@@ -1,0 +1,14 @@
+<h1>Active Auctions</h1>
+
+{% for item in items %}
+    <div style="margin-bottom:20px;">
+        <h2><a href="/auctions/{{ item.id }}/">{{ item.title }}</a></h2>
+        <p>Current Price: ${{ item.current_price }}</p>
+        <p>Ends: {{ item.ends_at }}</p>
+    </div>
+{% endfor %}
+
+<p>
+    <a href="/auctions/winners/">Winner Spreadsheet</a> |
+    <a href="/auctions/labels/unique/">One Label Per Winner</a>
+</p>

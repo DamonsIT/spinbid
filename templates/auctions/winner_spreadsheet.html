@@ -1,0 +1,19 @@
+<h1>Winner Spreadsheet</h1>
+
+<table border="1" cellpadding="8" cellspacing="0">
+    <tr style="background:#ddd;">
+        <th>Win Order</th>
+        <th>User</th>
+        <th>Item</th>
+        <th>Label</th>
+    </tr>
+
+    {% for w in winners %}
+    <tr>
+        <td>{{ w.win_order }}</td>
+        <td>{{ w.user.username }}</td>
+        <td>{{ w.item.title }}</td>
+        <td><a href="/auctions/label/{{ w.id }}/">Print Label</a></td>
+    </tr>
+    {% endfor %}
+</table>
